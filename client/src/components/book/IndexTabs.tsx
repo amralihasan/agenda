@@ -54,10 +54,10 @@ export const IndexTabs: React.FC<IndexTabsProps> = ({
 
   return (
     <aside
-      className={`hidden lg:flex absolute top-12 z-40 flex flex-col gap-1.5 ${
+      className={`hidden lg:flex absolute top-64 z-40 flex flex-col gap-1.5 ${
         isRtl
-          ? '-left-3 sm:-left-7 lg:-left-9 items-start'
-          : '-right-3 sm:-right-7 lg:-right-9 items-end'
+          ? '-left-3 sm:-left-7 lg:-left-12 items-start'
+          : '-right-3 sm:-right-7 lg:-right-12 items-end'
       }`}
     >
       <nav className="flex flex-col gap-1.5" aria-label="Agenda Sections">

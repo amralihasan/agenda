@@ -4,6 +4,8 @@ import {
   Bookmark,
   Calendar,
   Check,
+  Edit3,
+  X,
   ArrowRight,
   Trash2,
   Clock,
@@ -23,6 +25,7 @@ interface DailyRectoPageProps {
   dayOfYear: number;
   onToggleTask: (task: Task) => void;
   onAddTask: (title: string) => void;
+  onUpdateTask: (id: string, title: string) => void;
   onDeleteTask: (id: string) => void;
   onMoveTaskClick: (task: Task) => void;
   onSaveDailyNote: (content: string, noteType?: 'text' | 'code') => void;
@@ -36,6 +39,7 @@ export const DailyRectoPage: React.FC<DailyRectoPageProps> = ({
   dayOfYear,
   onToggleTask,
   onAddTask,
+  onUpdateTask,
   onDeleteTask,
   onMoveTaskClick,
   onSaveDailyNote,
@@ -44,6 +48,8 @@ export const DailyRectoPage: React.FC<DailyRectoPageProps> = ({
   const isRtl = i18n.language === 'ar';
 
   const [newTaskTitle, setNewTaskTitle] = useState('');
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
+  const [editingTaskTitle, setEditingTaskTitle] = useState('');
   const [noteContent, setNoteContent] = useState(dailyNote?.content || '');
   const [noteType, setNoteType] = useState<'text' | 'code'>(dailyNote?.noteType || 'text');
   const [isSavingNote, setIsSavingNote] = useState(false);
@@ -52,6 +58,8 @@ export const DailyRectoPage: React.FC<DailyRectoPageProps> = ({
   useEffect(() => {
     setNoteContent(dailyNote?.content || '');
     setNoteType(dailyNote?.noteType || 'text');
+    setEditingTaskId(null);
+    setEditingTaskTitle('');
   }, [dailyNote, date]);
 
   // Debounced auto-save for daily note
@@ -77,6 +85,20 @@ export const DailyRectoPage: React.FC<DailyRectoPageProps> = ({
       onAddTask(newTaskTitle.trim());
       setNewTaskTitle('');
     }
+  };
+
+  const handleStartEditTask = (task: Task) => {
+    setEditingTaskId(task.id);
+    setEditingTaskTitle(task.title);
+  };
+
+  const handleFinishEditTask = (taskId: string) => {
+    const trimmed = editingTaskTitle.trim();
+    if (trimmed) {
+      onUpdateTask(taskId, trimmed);
+    }
+    setEditingTaskId(null);
+    setEditingTaskTitle('');
   };
 
   const folioNumber = 141 + (dayOfYear % 100);
@@ -118,6 +140,50 @@ export const DailyRectoPage: React.FC<DailyRectoPageProps> = ({
           <div className="space-y-0.5 divide-y divide-[#e5e2dc]/70">
             {tasks.map((task) => {
               const isDone = task.isCompleted;
+              const isEditing = editingTaskId === task.id;
+
+              if (isEditing) {
+                return (
+                  <div
+                    key={task.id}
+                    className="py-1.5 flex items-center gap-2 bg-[#f6f3ed] border border-[#832613]/40 px-1.5 rounded shadow-2xs"
+                  >
+                    <input
+                      type="text"
+                      value={editingTaskTitle}
+                      onChange={(e) => setEditingTaskTitle(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') handleFinishEditTask(task.id);
+                        if (e.key === 'Escape') {
+                          setEditingTaskId(null);
+                          setEditingTaskTitle('');
+                        }
+                      }}
+                      autoFocus
+                      className="flex-1 bg-transparent font-body-script text-base text-[#080c12] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleFinishEditTask(task.id)}
+                      className="p-1 text-[#2d5a46] hover:bg-[#2d5a46]/10 rounded cursor-pointer"
+                      title={t('categoryManager.save')}
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingTaskId(null);
+                        setEditingTaskTitle('');
+                      }}
+                      className="p-1 text-[#675d52] hover:text-[#ba1a1a] rounded cursor-pointer"
+                      title={t('dialogs.cancel')}
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                );
+              }
 
               return (
                 <div
@@ -140,9 +206,13 @@ export const DailyRectoPage: React.FC<DailyRectoPageProps> = ({
                     </span>
                   </button>
 
-                  {/* Task Title sitting on ruled line */}
+                  {/* Task Title sitting on ruled line (double-click to edit) */}
                   <span
                     onClick={() => onToggleTask(task)}
+                    onDoubleClick={(e) => {
+                      e.stopPropagation();
+                      handleStartEditTask(task);
+                    }}
                     className={`font-body-script text-base flex-1 cursor-pointer transition-all ${
                       isDone
                         ? 'line-through decoration-[#080c12]/60 text-[#675d52] italic'
@@ -159,13 +229,21 @@ export const DailyRectoPage: React.FC<DailyRectoPageProps> = ({
                     </span>
                   )}
 
-                  {/* Task Actions (Move to tomorrow / Delete) */}
+                  {/* Task Actions (Edit / Move to tomorrow / Delete) */}
                   <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleStartEditTask(task)}
+                      className="p-1 hover:text-[#832613] text-[#675d52] cursor-pointer"
+                      title={isRtl ? 'تعديل المهمة' : 'Edit task'}
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                    </button>
                     {!isDone && (
                       <button
                         type="button"
                         onClick={() => onMoveTaskClick(task)}
-                        className="p-1 hover:text-[#832613] text-[#675d52]"
+                        className="p-1 hover:text-[#832613] text-[#675d52] cursor-pointer"
                         title={t('daily.moveToTomorrow')}
                       >
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -174,7 +252,7 @@ export const DailyRectoPage: React.FC<DailyRectoPageProps> = ({
                     <button
                       type="button"
                       onClick={() => onDeleteTask(task.id)}
-                      className="p-1 hover:text-[#ba1a1a] text-[#675d52]"
+                      className="p-1 hover:text-[#ba1a1a] text-[#675d52] cursor-pointer"
                       title={t('daily.deleteTask')}
                     >
                       <Trash2 className="w-3.5 h-3.5" />

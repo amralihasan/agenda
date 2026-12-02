@@ -275,6 +275,22 @@ const AgendaApp: React.FC<{ user: AuthUser; onLogout: () => void }> = ({
     }
   };
 
+  const handleUpdateTask = async (id: string, title: string) => {
+    try {
+      const updated = await api.updateTask(id, { title });
+      setDailyData((prev) =>
+        prev
+          ? {
+              ...prev,
+              tasks: prev.tasks.map((t) => (t.id === id ? updated : t)),
+            }
+          : prev
+      );
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   const handleDeleteTask = async (id: string) => {
     try {
       await api.deleteTask(id);
@@ -526,6 +542,7 @@ const AgendaApp: React.FC<{ user: AuthUser; onLogout: () => void }> = ({
         dayOfYear={dailyData?.dayOfYear || 288}
         onToggleTask={handleToggleTask}
         onAddTask={handleAddTask}
+        onUpdateTask={handleUpdateTask}
         onDeleteTask={handleDeleteTask}
         onMoveTaskClick={handleOpenMoveTaskDialog}
         onSaveDailyNote={handleSaveDailyNote}
